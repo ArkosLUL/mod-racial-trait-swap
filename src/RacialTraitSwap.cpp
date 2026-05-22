@@ -30,6 +30,7 @@
 #include "Chat.h"
 #include "Config.h"
 #include "Creature.h"
+#include "DatabaseEnv.h"
 #include "GameEventMgr.h"
 #include "Item.h"
 #include "ItemEnchantmentMgr.h"
@@ -389,48 +390,202 @@ void RemoveAllRacials(Player* player)
     player->removeSpell(822, SPEC_MASK_ALL, false);   // unlearn Magic Resistance
 }
 
-bool IsRaceValidForClass(uint8 playerClass, uint8 raceId)
+// Apply racial spells for a given WoW race ID
+void ApplyRacialSpells(Player* player, uint8 raceId)
 {
-    switch (playerClass)
+    switch (raceId)
     {
-        case CLASS_DEATH_KNIGHT:
-            return true;
-        case CLASS_WARRIOR:
-            return raceId != RACE_BLOODELF;
-        case CLASS_PALADIN:
-            return raceId == RACE_HUMAN || raceId == RACE_DWARF ||
-                   raceId == RACE_DRAENEI || raceId == RACE_BLOODELF;
-        case CLASS_HUNTER:
-            return raceId == RACE_DWARF || raceId == RACE_NIGHTELF ||
-                   raceId == RACE_DRAENEI || raceId == RACE_ORC ||
-                   raceId == RACE_TAUREN || raceId == RACE_TROLL ||
-                   raceId == RACE_BLOODELF;
-        case CLASS_ROGUE:
-            return raceId == RACE_HUMAN || raceId == RACE_DWARF ||
-                   raceId == RACE_NIGHTELF || raceId == RACE_GNOME ||
-                   raceId == RACE_ORC || raceId == RACE_UNDEAD_PLAYER ||
-                   raceId == RACE_TROLL || raceId == RACE_BLOODELF;
-        case CLASS_PRIEST:
-            return raceId == RACE_HUMAN || raceId == RACE_DWARF ||
-                   raceId == RACE_NIGHTELF || raceId == RACE_DRAENEI ||
-                   raceId == RACE_UNDEAD_PLAYER || raceId == RACE_TROLL ||
-                   raceId == RACE_BLOODELF;
-        case CLASS_SHAMAN:
-            return raceId == RACE_DRAENEI || raceId == RACE_ORC ||
-                   raceId == RACE_TAUREN || raceId == RACE_TROLL;
-        case CLASS_MAGE:
-            return raceId == RACE_HUMAN || raceId == RACE_GNOME ||
-                   raceId == RACE_DRAENEI || raceId == RACE_UNDEAD_PLAYER ||
-                   raceId == RACE_TROLL || raceId == RACE_BLOODELF;
-        case CLASS_WARLOCK:
-            return raceId == RACE_HUMAN || raceId == RACE_GNOME ||
-                   raceId == RACE_ORC || raceId == RACE_UNDEAD_PLAYER ||
-                   raceId == RACE_BLOODELF;
-        case CLASS_DRUID:
-            return raceId == RACE_NIGHTELF || raceId == RACE_TAUREN;
-        default:
-            return true;
+        case RACE_BLOODELF: // 10
+            player->learnSpell(28877, false); // Arcane Affinity
+            player->learnSpell(822, false);   // Magic Resistance
+            switch (player->getClass())
+            {
+                case CLASS_DEATH_KNIGHT:
+                case CLASS_WARRIOR:
+                    player->learnSpell(50613, false); // Arcane Torrent (runic power)
+                    break;
+                case CLASS_HUNTER:
+                case CLASS_MAGE:
+                case CLASS_PALADIN:
+                case CLASS_PRIEST:
+                case CLASS_SHAMAN:
+                case CLASS_WARLOCK:
+                    player->learnSpell(28730, false); // Arcane Torrent (Mana)
+                    break;
+                case CLASS_ROGUE:
+                    player->learnSpell(25046, false); // Arcane Torrent (Energy)
+                    break;
+                case CLASS_DRUID:
+                    player->learnSpell(28730, false); // Arcane Torrent (Mana)
+                    player->learnSpell(25046, false); // Arcane Torrent (Energy)
+                    break;
+            }
+            break;
+
+        case RACE_DRAENEI: // 11
+            player->learnSpell(28875, false); // Gem Cutting
+            switch (player->getClass())
+            {
+                case CLASS_DEATH_KNIGHT:
+                case CLASS_HUNTER:
+                case CLASS_PALADIN:
+                case CLASS_ROGUE:
+                case CLASS_WARRIOR:
+                    player->learnSpell(6562, false); // Heroic Presence
+                    break;
+                case CLASS_DRUID:
+                case CLASS_MAGE:
+                case CLASS_PRIEST:
+                case CLASS_SHAMAN:
+                case CLASS_WARLOCK:
+                    player->learnSpell(28878, false); // Heroic Presence
+                    break;
+            }
+            switch (player->getClass())
+            {
+                case CLASS_DEATH_KNIGHT:
+                    player->learnSpell(59545, false); // Gift of Naaru
+                    player->learnSpell(59539, false); // Shadow Resistance
+                    break;
+                case CLASS_HUNTER:
+                    player->learnSpell(59543, false); // Gift of Naaru
+                    player->learnSpell(59536, false); // Shadow Resistance
+                    break;
+                case CLASS_MAGE:
+                case CLASS_WARLOCK:
+                    player->learnSpell(59548, false); // Gift of Naaru
+                    player->learnSpell(59541, false); // Shadow Resistance
+                    break;
+                case CLASS_PALADIN:
+                    player->learnSpell(59542, false); // Gift of Naaru
+                    player->learnSpell(59535, false); // Shadow Resistance
+                    break;
+                case CLASS_PRIEST:
+                    player->learnSpell(59544, false); // Gift of Naaru
+                    player->learnSpell(59538, false); // Shadow Resistance
+                    break;
+                case CLASS_DRUID:
+                case CLASS_SHAMAN:
+                    player->learnSpell(59547, false); // Gift of Naaru
+                    player->learnSpell(59540, false); // Shadow Resistance
+                    break;
+                case CLASS_ROGUE:
+                case CLASS_WARRIOR:
+                    player->learnSpell(28880, false); // Gift of Naaru
+                    player->learnSpell(59221, false); // Shadow Resistance
+                    break;
+            }
+            break;
+
+        case RACE_DWARF: // 3
+            player->learnSpell(2481, false);  // Find Treasure
+            player->learnSpell(20596, false); // Frost Resistance
+            player->learnSpell(20595, false); // Gun Specialization
+            player->learnSpell(59224, false); // Mace Specialization
+            player->learnSpell(20594, false); // Stoneform
+            break;
+
+        case RACE_GNOME: // 7
+            player->learnSpell(20592, false); // Arcane Resistance
+            player->learnSpell(20593, false); // Engineering Specialization
+            player->learnSpell(20589, false); // Escape Artist
+            player->learnSpell(20591, false); // Expansive Mind
+            break;
+
+        case RACE_HUMAN: // 1
+            player->learnSpell(20599, false); // Diplomacy
+            player->learnSpell(59752, false); // Every man for himself
+            player->learnSpell(20864, false); // Mace Specialization
+            player->learnSpell(58985, false); // Perception
+            player->learnSpell(20597, false); // Sword Specialization
+            player->learnSpell(20598, false); // The Human Spirit
+            break;
+
+        case RACE_NIGHTELF: // 4
+            player->learnSpell(20583, false); // Nature Resistance
+            player->learnSpell(20582, false); // Quickness
+            player->learnSpell(58984, false); // Shadowmeld
+            player->learnSpell(20585, false); // Wisp Spirit
+            player->learnSpell(21009, false); // Elusiveness
+            break;
+
+        case RACE_ORC: // 2
+            player->learnSpell(20574, false); // Axe Specialization
+            player->learnSpell(20573, false); // Hardiness
+            switch (player->getClass())
+            {
+                case CLASS_DEATH_KNIGHT:
+                    player->learnSpell(54562, false); // Command
+                    break;
+                case CLASS_HUNTER:
+                    player->learnSpell(20576, false); // Command
+                    break;
+                case CLASS_SHAMAN:
+                    player->learnSpell(65222, false); // Command
+                    break;
+                case CLASS_WARLOCK:
+                    player->learnSpell(20575, false); // Command
+                    break;
+                default:
+                    player->learnSpell(21563, false); // Command (non-pet)
+                    break;
+            }
+            switch (player->getClass())
+            {
+                case CLASS_ROGUE:
+                case CLASS_WARRIOR:
+                case CLASS_HUNTER:
+                case CLASS_DEATH_KNIGHT:
+                    player->learnSpell(20572, false); // Blood Fury (AP only)
+                    break;
+                case CLASS_SHAMAN:
+                case CLASS_DRUID:
+                case CLASS_PALADIN:
+                    player->learnSpell(33697, false); // Blood Fury (SP + AP)
+                    break;
+                case CLASS_MAGE:
+                case CLASS_WARLOCK:
+                case CLASS_PRIEST:
+                    player->learnSpell(33702, false); // Blood Fury (SP only)
+                    break;
+            }
+            break;
+
+        case RACE_TAUREN: // 6
+            player->learnSpell(20552, false); // Cultivation
+            player->learnSpell(20550, false); // Endurance
+            player->learnSpell(20551, false); // Nature Resistance
+            player->learnSpell(20549, false); // Warstomp
+            break;
+
+        case RACE_TROLL: // 8
+            player->learnSpell(20557, false); // Beast Slaying
+            player->learnSpell(26297, false); // Berserking
+            player->learnSpell(26290, false); // Bow Specialization
+            player->learnSpell(58943, false); // Da Voodoo Shuffle
+            player->learnSpell(20555, false); // Regeneration
+            player->learnSpell(20558, false); // Throwing Specialization
+            break;
+
+        case RACE_UNDEAD_PLAYER: // 5
+            player->learnSpell(20577, false); // Cannibalize
+            player->learnSpell(20579, false); // Shadow Resistance
+            player->learnSpell(5227, false);  // Underwater Breathing
+            player->learnSpell(7744, false);  // Will of the Forsaken
+            break;
     }
+}
+
+// Save racial swap choice to database
+void SaveRacialSwap(ObjectGuid::LowType guid, uint8 raceId)
+{
+    CharacterDatabase.Execute("REPLACE INTO `character_racial_swap` (`guid`, `selected_race`) VALUES ({}, {})", guid, raceId);
+}
+
+// Delete racial swap record (player reset to original race)
+void DeleteRacialSwap(ObjectGuid::LowType guid)
+{
+    CharacterDatabase.Execute("DELETE FROM `character_racial_swap` WHERE `guid` = {}", guid);
 }
 
 class Azerothcore_Race_Trait_announce : public PlayerScript
@@ -440,10 +595,27 @@ public:
         PLAYERHOOK_ON_LOGIN
     }) { }
 
-    void OnPlayerLogin(Player* Player)
+    void OnPlayerLogin(Player* player)
     {
         if (sConfigMgr->GetOption<bool>("Azerothcore.Racial.Trait.Swap.Announce.enable", true))
-            ChatHandler(Player->GetSession()).SendSysMessage("This server is running the |cff4CFF00Azerothcore Racial Trait Swap NPC |rmodule.");
+            ChatHandler(player->GetSession()).SendSysMessage("This server is running the |cff4CFF00Azerothcore Racial Trait Swap NPC |rmodule.");
+
+        // Restore racial swap from database (runs after core has loaded/scrubbed spells)
+        QueryResult result = CharacterDatabase.Query("SELECT `selected_race` FROM `character_racial_swap` WHERE `guid` = {}", player->GetGUID().GetCounter());
+        if (result)
+        {
+            uint8 selectedRace = (*result)[0].Get<uint8>();
+            if (selectedRace != player->getRace())
+            {
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, selectedRace);
+            }
+            else
+            {
+                // Player swapped to their own race — clean up the row
+                DeleteRacialSwap(player->GetGUID().GetCounter());
+            }
+        }
     }
 };
 
@@ -814,30 +986,16 @@ public:
             case 11:
                 if (player)
                 {
-                    bool restrictByClass = sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true);
-                    uint8 playerClass = player->getClass();
-                    uint8 playerRace = player->getRace();
-
-                    if (playerRace != RACE_BLOODELF && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_BLOODELF)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageBE.str(), GOSSIP_SENDER_MAIN, 1);
-                    if (playerRace != RACE_DRAENEI && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_DRAENEI)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageDR.str(), GOSSIP_SENDER_MAIN, 2);
-                    if (playerRace != RACE_DWARF && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_DWARF)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageDW.str(), GOSSIP_SENDER_MAIN, 3);
-                    if (playerRace != RACE_GNOME && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_GNOME)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageGN.str(), GOSSIP_SENDER_MAIN, 4);
-                    if (playerRace != RACE_HUMAN && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_HUMAN)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageHU.str(), GOSSIP_SENDER_MAIN, 5);
-                    if (playerRace != RACE_NIGHTELF && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_NIGHTELF)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageNE.str(), GOSSIP_SENDER_MAIN, 6);
-                    if (playerRace != RACE_ORC && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_ORC)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageOR.str(), GOSSIP_SENDER_MAIN, 7);
-                    if (playerRace != RACE_TAUREN && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_TAUREN)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageTA.str(), GOSSIP_SENDER_MAIN, 8);
-                    if (playerRace != RACE_TROLL && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_TROLL)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageTR.str(), GOSSIP_SENDER_MAIN, 9);
-                    if (playerRace != RACE_UNDEAD_PLAYER && (!restrictByClass || IsRaceValidForClass(playerClass, RACE_UNDEAD_PLAYER)))
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageUN.str(), GOSSIP_SENDER_MAIN, 10);
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageBE.str(), GOSSIP_SENDER_MAIN, 1); // Blood Elf Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageDR.str(), GOSSIP_SENDER_MAIN, 2); // Draenei Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageDW.str(), GOSSIP_SENDER_MAIN, 3); // Dwarves Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageGN.str(), GOSSIP_SENDER_MAIN, 4); // Gnome Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageHU.str(), GOSSIP_SENDER_MAIN, 5); // Human Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageNE.str(), GOSSIP_SENDER_MAIN, 6); // Night Elf Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageOR.str(), GOSSIP_SENDER_MAIN, 7); // Orc Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageTA.str(), GOSSIP_SENDER_MAIN, 8); // Tauren Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageTR.str(), GOSSIP_SENDER_MAIN, 9); // Troll Selection
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, messageUN.str(), GOSSIP_SENDER_MAIN, 10); // Undead
                     AddGossipItemFor(player, GOSSIP_ICON_TALK, localizedExit, GOSSIP_SENDER_MAIN, 1111);
                     SendGossipMenuFor(player, 98888, creature->GetGUID());
                 }
@@ -856,42 +1014,13 @@ public:
 
             case 112: // Blood Elf
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_BLOODELF)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_BLOODELF))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(28877, false); // Arcane Affinity
-                player->learnSpell(822, false); // Magic Resistance
-                // Arcane Torrent
-                // NOTE: Druid will get 2 versions of Arcane Torrent since they can use both Energy and Mana. If the custom version of Arcane Torrent is added, the druid will also need to pick that up.
-                switch (player->getClass())
-                {
-                    case CLASS_DEATH_KNIGHT:
-                    case CLASS_WARRIOR:
-                        player->learnSpell(50613, false); // Arcane Torrent
-                        break;
-                    case CLASS_HUNTER:
-                    case CLASS_MAGE:
-                    case CLASS_PALADIN:
-                    case CLASS_PRIEST:
-                    case CLASS_SHAMAN:
-                    case CLASS_WARLOCK:
-                        player->learnSpell(28730, false); // Arcane Torrent (Mana)
-                        break;
-                    case CLASS_ROGUE:
-                        player->learnSpell(25046, false); // Arcane Torrent (Energy)
-                        break;
-                    case CLASS_DRUID:
-                        player->learnSpell(28730, false); // Arcane Torrent (Mana)
-                        player->learnSpell(25046, false); // Arcane Torrent (Energy)
-                        break;
-                }
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_BLOODELF);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_BLOODELF);
                 break;
 
             case 2: // Draenei Selection
@@ -903,72 +1032,13 @@ public:
 
             case 212: // Draenei
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_DRAENEI)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_DRAENEI))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(28875, false); // Gem Cutting
-
-                // Heroic Presence Variants
-                switch (player->getClass())
-                {
-                    case CLASS_DEATH_KNIGHT:
-                    case CLASS_HUNTER:
-                    case CLASS_PALADIN:
-                    case CLASS_ROGUE:
-                    case CLASS_WARRIOR:
-                        player->learnSpell(6562, false); // Heroic Presence
-                        break;
-                    case CLASS_DRUID:
-                    case CLASS_MAGE:
-                    case CLASS_PRIEST:
-                    case CLASS_SHAMAN:
-                    case CLASS_WARLOCK:
-                        player->learnSpell(28878, false); // Heroic Presence
-                        break;
-                }
-
-                // Gift of Naaru + Shadow Resistance VARIANTS
-                switch (player->getClass())
-                {
-                    case CLASS_DEATH_KNIGHT:
-                        player->learnSpell(59545, false); // Gift of Naaru
-                        player->learnSpell(59539, false); // Shadow Resistance
-                        break;
-                    case CLASS_HUNTER:
-                        player->learnSpell(59543, false); // Gift of Naaru
-                        player->learnSpell(59536, false); // Shadow Resistance
-                        break;
-                    case CLASS_MAGE:
-                    case CLASS_WARLOCK:
-                        player->learnSpell(59548, false); // Gift of Naaru
-                        player->learnSpell(59541, false); // Shadow Resistance
-                        break;
-                    case CLASS_PALADIN:
-                        player->learnSpell(59542, false); // Gift of Naaru
-                        player->learnSpell(59535, false); // Shadow Resistance
-                        break;
-                    case CLASS_PRIEST:
-                        player->learnSpell(59544, false); // Gift of Naaru
-                        player->learnSpell(59538, false); // Shadow Resistance
-                        break;
-                    case CLASS_DRUID:
-                    case CLASS_SHAMAN:
-                        player->learnSpell(59547, false); // Gift of Naaru
-                        player->learnSpell(59540, false); // Shadow Resistance
-                        break;
-                    case CLASS_ROGUE:
-                    case CLASS_WARRIOR:
-                        player->learnSpell(28880, false); // Gift of Naaru
-                        player->learnSpell(59221, false); // Shadow Resistance
-                        break;
-                }
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_DRAENEI);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_DRAENEI);
                 break;
 
             case 3: // Dwarves Selection
@@ -980,21 +1050,13 @@ public:
 
             case 31: // Dwarves
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_DWARF)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_DWARF))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(2481, false); // Find Treasure
-                player->learnSpell(20596, false); // Frost Resistance
-                player->learnSpell(20595, false); // Gun Specialization
-                player->learnSpell(59224, false); // Mace Specialization
-                player->learnSpell(20594, false); // Stoneform
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_DWARF);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_DWARF);
                 break;
 
             case 4: // Gnome Selection
@@ -1006,20 +1068,13 @@ public:
 
             case 41: // Gnome
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_GNOME)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_GNOME))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occur and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20592, false); // Arcane Resistance
-                player->learnSpell(20593, false); // Engineering Specialization
-                player->learnSpell(20589, false); // Escape Artist
-                player->learnSpell(20591, false); // Expansive Mind
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_GNOME);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_GNOME);
                 break;
 
             case 5: // Human Selection
@@ -1031,22 +1086,13 @@ public:
 
             case 51: // Human
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_HUMAN)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_HUMAN))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20599, false); // Diplomacy
-                player->learnSpell(59752, false); // Every man for himself
-                player->learnSpell(20864, false); // Mace Specialization
-                player->learnSpell(58985, false); // Perception
-                player->learnSpell(20597, false); // Sword Specialization
-                player->learnSpell(20598, false); // The Human Spirit
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_HUMAN);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_HUMAN);
                 break;
 
             case 6: // Night Elf Selection
@@ -1058,21 +1104,13 @@ public:
 
             case 61: // Night Elf
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_NIGHTELF)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_NIGHTELF))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20583, false); // Nature Resistance
-                player->learnSpell(20582, false); // Quickness
-                player->learnSpell(58984, false); // Shadowmeld
-                player->learnSpell(20585, false); // Wisp Spirit
-                player->learnSpell(21009, false); // Elusiveness
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_NIGHTELF);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_NIGHTELF);
                 break;
 
             case 7: // Orc Selection
@@ -1084,58 +1122,13 @@ public:
 
             case 71: // Orc
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_ORC)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_ORC))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20574, false); // Axe Specialization
-                player->learnSpell(20573, false); // Hardiness
-                // Command
-                switch (player->getClass())
-                {
-                    case CLASS_DEATH_KNIGHT:
-                        player->learnSpell(54562, false);
-                        break;
-                    case CLASS_HUNTER:
-                        player->learnSpell(20576, false);
-                        break;
-                    case CLASS_SHAMAN:
-                        player->learnSpell(65222, false);
-                        break;
-                    case CLASS_WARLOCK:
-                        player->learnSpell(20575, false);
-                        break;
-                    // Command (Non Pet Users)
-                    default:
-                        player->learnSpell(21563, false);
-                        break;
-                }
-                // Blood Fury
-                switch (player->getClass())
-                {
-                    case CLASS_ROGUE:
-                    case CLASS_WARRIOR:
-                    case CLASS_HUNTER:
-                    case CLASS_DEATH_KNIGHT:
-                        player->learnSpell(20572, false); // Blood Fury (AP only)
-                        break;
-                    case CLASS_SHAMAN:
-                    case CLASS_DRUID:
-                    case CLASS_PALADIN:
-                        player->learnSpell(33697, false); // Blood Fury (SP + AP)
-                        break;
-                    case CLASS_MAGE:
-                    case CLASS_WARLOCK:
-                    case CLASS_PRIEST:
-                        player->learnSpell(33702, false); // Blood Fury (SP only)
-                        break;
-                }
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_ORC);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_ORC);
                 break;
 
             case 8: // Tauren Selection
@@ -1147,20 +1140,13 @@ public:
 
             case 81: // Tauren
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_TAUREN)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_TAUREN))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20552, false); // Cultivation
-                player->learnSpell(20550, false); // Endurance
-                player->learnSpell(20551, false); // Nature Resistance
-                player->learnSpell(20549, false); // Warstomp
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_TAUREN);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_TAUREN);
                 break;
 
             case 9: // Troll Selection
@@ -1172,22 +1158,13 @@ public:
 
             case 91: // Troll
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_TROLL)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_TROLL))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20557, false); // Beast Slaying
-                player->learnSpell(26297, false); // Berserking
-                player->learnSpell(26290, false); // Bow Specialization
-                player->learnSpell(58943, false); // Da Voodoo Shuffle
-                player->learnSpell(20555, false); // Regeneration
-                player->learnSpell(20558, false); // Throwing Specialization
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_TROLL);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_TROLL);
                 break;
 
             case 10: // Undead Selection
@@ -1199,20 +1176,13 @@ public:
 
             case 101: // Undead
                 CloseGossipMenuFor(player);
-                if (player->getRace() == RACE_UNDEAD_PLAYER)
+                if (!player->HasEnoughMoney(RTS1 * GOLD))
                     return true;
-                if (sConfigMgr->GetOption<bool>("Racial.Traits.Swap.Class.Restriction", true) &&
-                    !IsRaceValidForClass(player->getClass(), RACE_UNDEAD_PLAYER))
-                    return true;
-                if (!player->HasEnoughMoney(RTS1 * GOLD)) // gold check
-                    return true;
-                player->ModifyMoney(-RTS1 * GOLD); // Deducting the money if check passes
-                player->CastSpell(player, 47292); // Level up visual effect to let you know the transaction did occure and money is deducted
-                RemoveAllRacials(player); // Remove all racials
-                player->learnSpell(20577, false); // Cannibalize
-                player->learnSpell(20579, false); // Shadow Resistance
-                player->learnSpell(5227, false);  // Underwater Breating
-                player->learnSpell(7744, false);  // Will of the Forsaken
+                player->ModifyMoney(-RTS1 * GOLD);
+                player->CastSpell(player, 47292);
+                RemoveAllRacials(player);
+                ApplyRacialSpells(player, RACE_UNDEAD_PLAYER);
+                SaveRacialSwap(player->GetGUID().GetCounter(), RACE_UNDEAD_PLAYER);
                 break;
 
             default:
